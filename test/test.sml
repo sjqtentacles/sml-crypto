@@ -31,6 +31,90 @@ struct
          Hmac.hmacSha256Hex (rep 131 (Char.chr 0xaa))
            "Test Using Larger Than Block-Size Key - Hash Key First")
 
+      (* RFC 4231 HMAC-SHA-512 vectors (cases 1-7). *)
+      val () = section "HMAC-SHA512 (RFC 4231 vectors)"
+
+      (* Case 1: key = 0x0b x20, data = "Hi There" *)
+      val () = checkString "case 1"
+        ("87aa7cdea5ef619d4ff0b4241a1d6cb02379f4e2ce4ec2787ad0b30545e17cde\
+         \daa833b7d6b8a702038b274eaea3f4e4be9d914eeb61f1702e696c203a126854",
+         Hmac.hmacSha512Hex (rep 20 (Char.chr 0x0b)) "Hi There")
+
+      (* Case 2: key = "Jefe", data = "what do ya want for nothing?" *)
+      val () = checkString "case 2"
+        ("164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea250554\
+         \9758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737",
+         Hmac.hmacSha512Hex "Jefe" "what do ya want for nothing?")
+
+      (* Case 3: key = 0xaa x20, data = 0xdd x50 *)
+      val () = checkString "case 3"
+        ("fa73b0089d56a284efb0f0756c890be9b1b5dbdd8ee81a3655f83e33b2279d39\
+         \bf3e848279a722c806b485a47e67c807b946a337bee8942674278859e13292fb",
+         Hmac.hmacSha512Hex (rep 20 (Char.chr 0xaa)) (rep 50 (Char.chr 0xdd)))
+
+      (* Case 4: key = 0x01..0x19 (25 bytes), data = 0xcd x50 *)
+      val () = checkString "case 4"
+        ("b0ba465637458c6990e5a8c5f61d4af7e576d97ff94b872de76f8050361ee3db\
+         \a91ca5c11aa25eb4d679275cc5788063a5f19741120c4f2de2adebeb10a298dd",
+         Hmac.hmacSha512Hex
+           (String.implode (List.tabulate (25, fn i => Char.chr (i + 1))))
+           (rep 50 (Char.chr 0xcd)))
+
+      (* Case 5: key = 0x0c x20, data = "Test With Truncation"; first 128 bits *)
+      val () = checkString "case 5 (128-bit truncation)"
+        ("415fad6271580a531d4179bc891d87a6",
+         String.substring
+           (Hmac.hmacSha512Hex (rep 20 (Char.chr 0x0c)) "Test With Truncation",
+            0, 32))
+
+      (* Case 6: key = 0xaa x131 (longer than block), hashed first *)
+      val () = checkString "case 6 (long key)"
+        ("80b24263c7c1a3ebb71493c1dd7be8b49b46d1f41b4aeec1121b013783f8f352\
+         \6b56d037e05f2598bd0fd2215d6a1e5295e64f73f63f0aec8b915a985d786598",
+         Hmac.hmacSha512Hex (rep 131 (Char.chr 0xaa))
+           "Test Using Larger Than Block-Size Key - Hash Key First")
+
+      (* Case 7: key = 0xaa x131, longer-than-block data *)
+      val () = checkString "case 7 (long key + data)"
+        ("e37b6a775dc87dbaa4dfa9f96e5e3ffddebd71f8867289865df5a32d20cdc944\
+         \b6022cac3c4982b10d5eeb55c3e4de15134676fb6de0446065c97440fa8c6a58",
+         Hmac.hmacSha512Hex (rep 131 (Char.chr 0xaa))
+           "This is a test using a larger than block-size key and a larger \
+           \than block-size data. The key needs to be hashed before being \
+           \used by the HMAC algorithm.")
+
+      (* PBKDF2-HMAC-SHA256 vectors are the widely-published "password"/"salt"
+         reference values; PBKDF2-HMAC-SHA512 from the same well-known set. *)
+      val () = section "PBKDF2 (reference vectors)"
+
+      fun pbkdf2Hex f args = Base16.encode (f args)
+
+      (* PBKDF2-HMAC-SHA256, P="password", S="salt", c=1, dkLen=32 *)
+      val () = checkString "sha256 c=1 dkLen=32"
+        ("120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b",
+         pbkdf2Hex Pbkdf2.pbkdf2Sha256
+           {password="password", salt="salt", iters=1, dkLen=32})
+
+      (* PBKDF2-HMAC-SHA256, P="password", S="salt", c=4096, dkLen=32 *)
+      val () = checkString "sha256 c=4096 dkLen=32"
+        ("c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a",
+         pbkdf2Hex Pbkdf2.pbkdf2Sha256
+           {password="password", salt="salt", iters=4096, dkLen=32})
+
+      (* PBKDF2-HMAC-SHA512, P="password", S="salt", c=1, dkLen=64 *)
+      val () = checkString "sha512 c=1 dkLen=64"
+        ("867f70cf1ade02cff3752599a3a53dc4af34c7a669815ae5d513554e1c8cf252\
+         \c02d470a285a0501bad999bfe943c08f050235d7d68b1da55e63f73b60a57fce",
+         pbkdf2Hex Pbkdf2.pbkdf2Sha512
+           {password="password", salt="salt", iters=1, dkLen=64})
+
+      (* PBKDF2-HMAC-SHA512, P="password", S="salt", c=4096, dkLen=64 *)
+      val () = checkString "sha512 c=4096 dkLen=64"
+        ("d197b1b33db0143e018b12f3d1d1479e6cdebdcc97c5c0f87f6902e072f457b51\
+         \43f30602641b3d55cd335988cb36b84376060ecd532e039b742a239434af2d5",
+         pbkdf2Hex Pbkdf2.pbkdf2Sha512
+           {password="password", salt="salt", iters=4096, dkLen=64})
+
       val () = section "constant-time compare"
       val () = checkBool "equal strings" (true, Hmac.constantEq "abcdef" "abcdef")
       val () = checkBool "differing strings" (false, Hmac.constantEq "abcdef" "abcxef")
