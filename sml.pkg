@@ -1,0 +1,5 @@
+package github.com/sjqtentacles/sml-crypto
+
+require {
+  github.com/sjqtentacles/sml-codec
+}
