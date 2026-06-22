@@ -8,6 +8,50 @@ struct
 
   fun run () =
     let
+      (* RFC 2202 HMAC-SHA-1 test vectors (cases 1-7). *)
+      val () = section "HMAC-SHA1 (RFC 2202 vectors)"
+
+      (* Case 1: key = 0x0b x20, data = "Hi There" *)
+      val () = checkString "case 1"
+        ("b617318655057264e28bc0b6fb378c8ef146be00",
+         Hmac.hmacSha1Hex (rep 20 (Char.chr 0x0b)) "Hi There")
+
+      (* Case 2: key = "Jefe", data = "what do ya want for nothing?" *)
+      val () = checkString "case 2"
+        ("effcdf6ae5eb2fa2d27416d5f184df9c259a7c79",
+         Hmac.hmacSha1Hex "Jefe" "what do ya want for nothing?")
+
+      (* Case 3: key = 0xaa x20, data = 0xdd x50 *)
+      val () = checkString "case 3"
+        ("125d7342b9ac11cd91a39af48aa17b4f63f175d3",
+         Hmac.hmacSha1Hex (rep 20 (Char.chr 0xaa)) (rep 50 (Char.chr 0xdd)))
+
+      (* Case 4: key = 0x01..0x19 (25 bytes), data = 0xcd x50 *)
+      val () = checkString "case 4"
+        ("4c9007f4026250c6bc8414f9bf50c86c2d7235da",
+         Hmac.hmacSha1Hex
+           (String.implode (List.tabulate (25, fn i => Char.chr (i + 1))))
+           (rep 50 (Char.chr 0xcd)))
+
+      (* Case 5: key = 0x0c x20, data = "Test With Truncation"; first 96 bits *)
+      val () = checkString "case 5 (96-bit truncation)"
+        ("4c1a03424b55e07fe7f27be1",
+         String.substring
+           (Hmac.hmacSha1Hex (rep 20 (Char.chr 0x0c)) "Test With Truncation",
+            0, 24))
+
+      (* Case 6: key = 0xaa x80 (longer than block), hashed first *)
+      val () = checkString "case 6 (long key)"
+        ("aa4ae5e15272d00e95705637ce8a3b55ed402112",
+         Hmac.hmacSha1Hex (rep 80 (Char.chr 0xaa))
+           "Test Using Larger Than Block-Size Key - Hash Key First")
+
+      (* Case 7: key = 0xaa x80, longer-than-block data *)
+      val () = checkString "case 7 (long key + data)"
+        ("e8e99d0f45237d786d6bbaa7965c7808bbff1a91",
+         Hmac.hmacSha1Hex (rep 80 (Char.chr 0xaa))
+           "Test Using Larger Than Block-Size Key and Larger Than One Block-Size Data")
+
       val () = section "HMAC-SHA256 (RFC 4231 vectors)"
 
       (* Case 1: key = 0x0b x20, data = "Hi There" *)
