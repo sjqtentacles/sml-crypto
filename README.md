@@ -55,12 +55,34 @@ val uid =
     | NONE => raise Fail "forged or tampered token"
 ```
 
+## Example
+
+`make example` builds and runs [`examples/demo.sml`](examples/demo.sml), which
+runs HMAC, PBKDF2, and signed tokens on fixed RFC 4231 / reference vectors:
+
+```
+$ make example
+HMAC (RFC 4231 vectors):
+  HMAC-SHA1  (Jefe) = effcdf6ae5eb2fa2d27416d5f184df9c259a7c79
+  HMAC-SHA256(Jefe) = 5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843
+  HMAC-SHA256(0x0b*20, "Hi There") = b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7
+
+PBKDF2-HMAC-SHA256 (P="password", S="salt", c=4096, dkLen=32):
+  derived key = c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a
+
+Signed token (Token.sign / Token.verify):
+  token  = dWlkPTQyO3JvbGU9YWRtaW4.Z4oe7VJqG8v0oBcJxlURpzSuWdzGvc3cnACzTue5pgs
+  verify = uid=42;role=admin
+  wrong key verify = rejected
+```
+
 ## Build & test
 
 ```sh
 make test        # MLton
 make test-poly   # Poly/ML
 make all-tests   # both
+make example     # build + run the demo
 make clean
 ```
 
