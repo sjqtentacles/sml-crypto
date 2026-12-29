@@ -159,6 +159,22 @@ struct
          pbkdf2Hex Pbkdf2.pbkdf2Sha512
            {password="password", salt="salt", iters=4096, dkLen=64})
 
+      (* Out-of-range parameters are rejected, not silently adjusted *)
+      fun invalid f args =
+        (ignore (f args); false) handle Pbkdf2.InvalidParams _ => true
+      fun params (iters, dkLen) =
+        {password="password", salt="salt", iters=iters, dkLen=dkLen}
+      val () = checkBool "iters = 0 rejected"
+                 (true, invalid Pbkdf2.pbkdf2Sha256 (params (0, 32)))
+      val () = checkBool "negative iters rejected"
+                 (true, invalid Pbkdf2.pbkdf2Sha512 (params (~5, 32)))
+      val () = checkBool "dkLen = ~1 rejected"
+                 (true, invalid Pbkdf2.pbkdf2Sha256 (params (1, ~1)))
+      val () = checkBool "dkLen = ~40 rejected"
+                 (true, invalid Pbkdf2.pbkdf2Sha256 (params (1, ~40)))
+      val () = checkString "dkLen = 0 is the empty key"
+                 ("", Pbkdf2.pbkdf2Sha256 (params (1, 0)))
+
       val () = section "constant-time compare"
       val () = checkBool "equal strings" (true, Hmac.constantEq "abcdef" "abcdef")
       val () = checkBool "differing strings" (false, Hmac.constantEq "abcdef" "abcxef")
@@ -187,6 +203,29 @@ struct
                  (true, Token.verify key "not-a-token" = NONE)
       val () = checkBool "empty payload round-trips"
                  (true, Token.verify key (Token.sign key "") = SOME "")
+
+      (* Only the exact string `sign` returned verifies, not other spellings
+         that Base64-decode to the same bytes. *)
+      val ctok = Token.sign "server-secret" "uid=42;role=admin"
+      val () = checkString "token encoding"
+                 ("dWlkPTQyO3JvbGU9YWRtaW4.Z4oe7VJqG8v0oBcJxlURpzSuWdzGvc3cnACzTue5pgs",
+                  ctok)
+      fun rejected t = Token.verify "server-secret" t = NONE
+      val () = checkBool "original token verifies" (false, rejected ctok)
+      val () = checkBool "changed spare bits in signature rejected"
+                 (true, rejected
+                    "dWlkPTQyO3JvbGU9YWRtaW4.Z4oe7VJqG8v0oBcJxlURpzSuWdzGvc3cnACzTue5pgt")
+      val () = checkBool "changed spare bits in payload rejected"
+                 (true, rejected
+                    "dWlkPTQyO3JvbGU9YWRtaW5.Z4oe7VJqG8v0oBcJxlURpzSuWdzGvc3cnACzTue5pgs")
+      val () = checkBool "trailing padding rejected" (true, rejected (ctok ^ "="))
+      val () = checkBool "leading padding rejected" (true, rejected ("=" ^ ctok))
+      (* "~~~" encodes to "fn5-" in the URL alphabet, "fn5+" in the standard one *)
+      val utok = Token.sign "server-secret" "~~~"
+      val () = checkBool "URL-alphabet payload verifies"
+                 (true, String.isPrefix "fn5-." utok andalso not (rejected utok))
+      val () = checkBool "standard-alphabet payload rejected"
+                 (true, rejected ("fn5+" ^ String.extract (utok, 4, NONE)))
     in
       ()
     end
