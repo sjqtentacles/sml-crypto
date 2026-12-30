@@ -100,11 +100,11 @@ no network.
 
 ## Tests
 
-32 deterministic checks: HMAC-SHA1 against the seven RFC 2202 cases,
+45 deterministic checks: HMAC-SHA1 against the seven RFC 2202 cases,
 HMAC-SHA256/512 against RFC 4231 cases (including the longer-than-block key
-cases), PBKDF2 reference vectors, constant-time comparison behavior, and
-sign/verify round-trips including tampered-payload, tampered-signature,
-wrong-key, and garbage-token rejection. Run `make all-tests`.
+cases), PBKDF2 reference vectors and parameter checks, constant-time
+comparison behavior, and sign/verify round-trips including tampered-payload, tampered-signature,
+wrong-key, garbage-token, and re-encoded-token rejection. Run `make all-tests`.
 
 ## License
 
